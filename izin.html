@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>S.H.I.E.L.D. Mission Briefing // Operation: Doomsday</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #060B19;
+            --bg-panel: rgba(13, 22, 46, 0.88);
+            --stark-cyan: #00F0FF;
+            --stark-cyan-dim: rgba(0, 240, 255, 0.18);
+            --iron-gold: #FFD700;
+            --iron-gold-dim: rgba(255, 215, 0, 0.18);
+            --crimson-red: #E62429;
+            --shield-green: #10B981;
+            --text-main: #F1F5F9;
+            --text-muted: #94A3B8;
+            --border-hud: rgba(0, 240, 255, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background-image: 
+                radial-gradient(circle at 50% 15%, rgba(0, 240, 255, 0.12) 0%, transparent 55%),
+                radial-gradient(circle at 85% 85%, rgba(230, 36, 41, 0.1) 0%, transparent 50%),
+                linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+        }
+
+        /* Canvas untuk efek partikel & confetti mandiri */
+        #fx-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* Top HUD Bar */
+        .top-hud {
+            width: 100%;
+            max-width: 540px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            background: rgba(10, 18, 38, 0.85);
+            border: 1px solid var(--border-hud);
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            letter-spacing: 0.08em;
+        }
+
+        .hud-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--stark-cyan);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--stark-cyan);
+            box-shadow: 0 0 10px var(--stark-cyan);
+            animation: pulse 1.6s infinite;
+        }
+
+        /* Container Utama HUD */
+        .hud-card {
+            position: relative;
+            width: 100%;
+            max-width: 540px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-hud);
+            border-radius: 20px;
+            padding: 26px 22px;
+            backdrop-filter: blur(14px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 0 24px rgba(0, 240, 255, 0.06);
+            overflow: hidden;
+        }
+
+        /* Sudut Siku Futuristik Stark */
+        .hud-card::before,
+        .hud-card::after {
+            content: "";
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border-color: var(--stark-cyan);
+            border-style: solid;
+            pointer-events: none;
+        }
+
+        .hud-card::before {
+            top: 8px;
+            left: 8px;
+            border-width: 2px 0 0 2px;
+            border-top-left-radius: 6px;
+        }
+
+        .hud-card::after {
+            bottom: 8px;
+            right: 8px;
+            border-width: 0 2px 2px 0;
+            border-bottom-right-radius: 6px;
+        }
+
+        /* Manajemen Layar (Screen Transitions) */
+        .screen {
+            display: none;
+            animation: fadeSlideIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(14px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Tipografi HUD */
+        .badge-classified {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(230, 36, 41, 0.16);
+            border: 1px solid rgba(230, 36, 41, 0.5);
+            color: #FF6B6B;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            margin-bottom: 14px;
+        }
+
+        .title-orbitron {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 800;
+            line-height: 1.25;
+            letter-spacing: 0.03em;
+        }
+
+        .text-cyan { color: var(--stark-cyan); }
+        .text-gold { color: var(--iron-gold); }
+        .text-green { color: var(--shield-green); }
+
+        /* Arc Reactor / Biometric Scanner */
+        .scanner-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 26px 0 10px;
+        }
+
+        .arc-scanner {
+            position: relative;
+            width: 132px;
+            height: 132px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 240, 255, 0.22) 0%, rgba(6, 11, 25, 0.9) 70%);
+            border: 2px solid rgba(0, 240, 255, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.25);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .arc-scanner:hover {
+            transform: scale(1.04);
+            box-shadow: 0 0 42px rgba(0, 240, 255, 0.45);
+        }
+
+        .arc-scanner:active {
+            transform: scale(0.96);
+        }
+
+        .arc-ring-outer {
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px dashed rgba(0, 240, 255, 0.45);
+            animation: spinSlow 14s linear infinite;
+            pointer-events: none;
+        }
+
+        .arc-ring-inner {
+            position: absolute;
+            inset: 10px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            border-top-color: var(--iron-gold);
+            border-bottom-color: var(--stark-cyan);
+            animation: spinReverse 6s linear infinite;
+            pointer-events: none;
+        }
+
+        .fingerprint-svg {
+            width: 56px;
+            height: 56px;
+            fill: none;
+            stroke: var(--stark-cyan);
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.7));
+            transition: stroke 0.3s ease;
+        }
+
+        .arc-scanner.scanning .fingerprint-svg {
+            stroke: var(--iron-gold);
+            filter: drop-shadow(0 0 12px rgba(255, 215, 0, 0.9));
+        }
+
+        .scan-progress-wrap {
+            width: 220px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 999px;
+            margin-top: 18px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 240, 255, 0.25);
+        }
+
+        .scan-progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--stark-cyan), var(--iron-gold));
+            transition: width 0.08s linear;
+        }
+
+        /* Screen 2: Briefing Cards */
+        .mission-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 16px 0;
+        }
+
+        .meta-box {
+            background: rgba(6, 11, 25, 0.75);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            border-radius: 12px;
+            padding: 10px 12px;
+        }
+
+        .meta-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            color: var(--text-muted);
+            letter-spacing: 0.08em;
+            margin-bottom: 4px;
+        }
+
+        .meta-value {
+            font-size: 13px;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+
+        .confession-box {
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.08), rgba(255, 215, 0, 0.06));
+            border-left: 3px solid var(--stark-cyan);
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: #E2E8F0;
+            margin-bottom: 16px;
+        }
+
+        .section-heading {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--iron-gold);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .protocol-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .protocol-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 12.5px;
+            line-height: 1.45;
+        }
+
+        .protocol-icon {
+            font-size: 18px;
+            line-height: 1;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .compensation-box {
+            background: rgba(255, 215, 0, 0.08);
+            border: 1px dashed rgba(255, 215, 0, 0.55);
+            border-radius: 14px;
+            padding: 13px 14px;
+            margin-bottom: 20px;
+        }
+
+        .compensation-box ul {
+            list-style: none;
+            margin-top: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 12.5px;
+            color: #FEF08A;
+        }
+
+        /* Decision Arena */
+        .decision-arena {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding-top: 4px;
+        }
+
+        .excuse-banner {
+            min-height: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #FBBF24;
+            text-align: center;
+            transition: opacity 0.2s ease;
+        }
+
+        .btn-approve {
+            width: 100%;
+            max-width: 340px;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: #FFFFFF;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+            touch-action: manipulation;
+            z-index: 20;
+        }
+
+        .btn-approve:hover {
+            box-shadow: 0 10px 32px rgba(16, 185, 129, 0.65);
+        }
+
+        .deny-slot {
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .btn-deny {
+            padding: 11px 18px;
+            border-radius: 12px;
+            background: rgba(230, 36, 41, 0.16);
+            border: 1px solid rgba(230, 36, 41, 0.55);
+            color: #FCA5A5;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), top 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s;
+            z-index: 60;
+        }
+
+        .btn-deny.dodging {
+            position: fixed;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
+            background: rgba(30, 15, 25, 0.95);
+            border-color: #FF4D4D;
+            color: #FF8080;
+            max-width: calc(100vw - 32px);
+            white-space: nowrap;
+        }
+
+        /* Screen 3: Golden VIP Ticket */
+        .vip-ticket {
+            position: relative;
+            background: linear-gradient(135deg, #1E1B11 0%, #2C230B 50%, #17150E 100%);
+            border: 2px solid var(--iron-gold);
+            border-radius: 18px;
+            padding: 18px;
+            margin: 18px 0;
+            box-shadow: 0 12px 35px rgba(255, 215, 0, 0.2);
+            text-align: left;
+        }
+
+        .vip-ticket-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px dashed rgba(255, 215, 0, 0.45);
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+
+        .vip-tag {
+            background: var(--iron-gold);
+            color: #090D16;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            font-weight: 900;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+
+        .vip-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 12px;
+            margin-bottom: 14px;
+        }
+
+        .vip-grid span {
+            display: block;
+            font-size: 10px;
+            color: #D4AF37;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .vip-grid strong {
+            color: #FFFBEB;
+            font-size: 12.5px;
+        }
+
+        .barcode {
+            height: 28px;
+            background: repeating-linear-gradient(
+                90deg,
+                #FFD700 0px,
+                #FFD700 2px,
+                transparent 2px,
+                transparent 5px,
+                #FFD700 5px,
+                #FFD700 6px,
+                transparent 6px,
+                transparent 9px
+            );
+            opacity: 0.75;
+            border-radius: 4px;
+        }
+
+        .action-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-wa {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 14px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+            color: #FFFFFF;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 800;
+            text-decoration: none;
+            box-shadow: 0 8px 20px rgba(37, 211, 102, 0.35);
+            transition: transform 0.2s ease;
+        }
+
+        .btn-wa:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-copy {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            background: rgba(0, 240, 255, 0.12);
+            border: 1px solid rgba(0, 240, 255, 0.35);
+            color: var(--stark-cyan);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-copy:hover {
+            background: rgba(0, 240, 255, 0.22);
+        }
+
+        /* Toast Notifikasi Mandiri (Pengganti alert) */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: #0F172A;
+            border: 1px solid var(--stark-cyan);
+            color: #FFFFFF;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 300;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes spinReverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+
+        @media (max-width: 380px) {
+            .hud-card { padding: 20px 16px; }
+            .mission-meta, .vip-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- Top Status Bar -->
+    <header class="top-hud">
+        <div class="hud-status">
+            <span class="pulse-dot"></span>
+            <span>S.H.I.E.L.D. NET // SECURE</span>
+        </div>
+        <span style="color: var(--text-muted); font-size: 10px;">CLEARANCE LV. 10</span>
+    </header>
+
+    <!-- Main HUD Card -->
+    <main class="hud-card">
+
+        <!-- SCREEN 1: BIOMETRIC SECURITY CLEARANCE -->
+        <section id="screen-1" class="screen active" style="text-align: center;">
+            <div class="badge-classified">
+                <span>⚠️ TOP SECRET // AVENGERS LEVEL</span>
+            </div>
+
+            <h1 class="title-orbitron" style="font-size: 21px; margin-bottom: 10px;">
+                PERMOHONAN IZIN MISI <span class="text-cyan">DOOMSDAY</span>
+            </h1>
+
+            <p style="font-size: 13.5px; color: var(--text-muted); line-height: 1.55;">
+                Berkas rahasia ini hanya dapat dibuka oleh pemegang otoritas tertinggi di hatiku, yaitu <strong class="text-gold">Shafa a.k.a kesayangan</strong>.
+            </p>
+
+            <div class="scanner-wrapper">
+                <div class="arc-scanner" id="biometric-btn" role="button" tabindex="0" aria-label="Pindai Sidik Jari">
+                    <div class="arc-ring-outer"></div>
+                    <div class="arc-ring-inner"></div>
+                    <!-- SVG Sidik Jari -->
+                    <svg class="fingerprint-svg" viewBox="0 0 24 24">
+                        <path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+                    </svg>
+                </div>
+
+                <div class="scan-progress-wrap">
+                    <div class="scan-progress-bar" id="scan-bar"></div>
+                </div>
+                <p id="scan-status-text" style="font-family: 'Orbitron', sans-serif; font-size: 10.5px; color: var(--stark-cyan); margin-top: 10px; letter-spacing: 0.08em;">
+                    TAP ATAU TAHAN SIDIK JARI UNTUK DEKRIPSI
+                </p>
+            </div>
+        </section>
+
+        <!-- SCREEN 2: MISSION BRIEFING & DECISION -->
+        <section id="screen-2" class="screen">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span class="badge-classified" style="margin-bottom: 0; background: rgba(0,240,255,0.12); border-color: rgba(0,240,255,0.4); color: var(--stark-cyan);">
+                    ✅ IDENTITAS TERVERIFIKASI
+                </span>
+                <span style="font-family: 'Orbitron', sans-serif; font-size: 10px; color: var(--text-muted);">FILE #16-DEC</span>
+            </div>
+
+            <h2 class="title-orbitron" style="font-size: 18px; margin-bottom: 4px;">
+                HALO, <span class="text-gold">SAYANGGGKU!</span> ❤️
+            </h2>
+            <p style="font-size: 12.5px; color: var(--text-muted);">
+                Tolong di baca baik baik proposal operasi penting berikut sebelum tanggal 16 Desember tiba:
+            </p>
+
+            <!-- Detail Misi -->
+            <div class="mission-meta">
+                <div class="meta-box">
+                    <div class="meta-label">TARGET OPERASI</div>
+                    <div class="meta-value text-cyan">Avengers: Doomsday</div>
+                </div>
+                <div class="meta-box">
+                    <div class="meta-label">JADWAL & TIM</div>
+                    <div class="meta-value">16 Des • Bareng Temen: Farel, Syamil</div>
+                </div>
+            </div>
+
+            <!-- Pengakuan Jujur & Lucu -->
+            <div class="confession-box">
+                <strong>Laporan Kejujuran 100%:</strong> Sayang, tanggal 16 Desember nanti aku izin nonton <em>Avengers: Doomsday</em> bareng temen dulu ya? Soalnya <strong>tiket yang tanggal 16 farel udah sengaja beli 3 buat aku sama syamil</strong>. Terus karna kamu baru pulang dari subang juga takutnya ga di izinin sama ayah kamu, dan 16 juga di hari rabu yang gatau kamu libur apa engga, aku bukan gamau nonton first time nya sama kamu sayang, kan kamu juga main ke subang sama temen temen aku juga mau main sama temen temen sayang gantian hehehehe:V, tapi nanti kita nonton kok doomsday jadi aku nonton dua kali YAAY pleaseee sayang 
+            </div>
+
+            <!-- Protokol Jaminan Keamanan -->
+            <div class="section-heading">
+                <span>🛡️ PROTOKOL KEAMANAN UNTUK PACAR</span>
+            </div>
+            <div class="protocol-list">
+                <div class="protocol-item">
+                    <span class="protocol-icon">🤐</span>
+                    <div><strong>Anti-Spoiler Vibranium Shield:</strong> Mulut dikunci rapat pakai sihir Doctor Strange. Dijamin 0% spoiler pas kita nonton bareng nanti!</div>
+                </div>
+                <div class="protocol-item">
+                    <span class="protocol-icon">📱</span>
+                    <div><strong>Live Tracking JARVIS:</strong> Tetap fast-response, kabarin pas berangkat, masuk studio, sampai pulang ke rumah dengan selamat.</div>
+                </div>
+            </div>
+
+            <!-- Paket Kompensasi VIP -->
+            <div class="compensation-box">
+                <div class="section-heading" style="margin-bottom: 2px;">
+                    <span>🎁 PAKET KOMPENSASI STARK INDUSTRIES (WAJIB!)</span>
+                </div>
+                <ul>
+                    <li>🎟️ <strong>ROUND 2 NONTON BERDUA:</strong> Jadwal bebas kamu yang tentuin!</li>
+                    <li>🎇 <strong>PER IZINAN:</strong> Izin ke ibu, ayah kamu sama aku aja sayang aku ke rumah kamu </li>
+                </ul>
+            </div>
+
+            <!-- Arena Keputusan -->
+            <div class="decision-arena">
+                <div class="excuse-banner" id="excuse-text">Apakah Sayang menyetujui misi ini?</div>
+
+                <button type="button" class="btn-approve" id="btn-approve">
+                    ✅ IZINKAN MISI (SETUJU)
+                </button>
+
+                <div class="deny-slot">
+                    <button type="button" class="btn-deny" id="btn-deny">
+                        ❌ TOLAK / NGAMBEK
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN 3: APPROVED & GOLDEN VIP PASS -->
+        <section id="screen-3" class="screen" style="text-align: center;">
+            <div class="badge-classified" style="background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.55); color: #34D399;">
+                🎉 MISSION AUTHORIZED // APPROVED
+            </div>
+
+            <h2 class="title-orbitron" style="font-size: 20px; margin-bottom: 8px;">
+                MAKASIH BANYAK, <span class="text-gold">SAYANG!</span> 💖
+            </h2>
+            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">
+                Izin resmi tercatat di database S.H.I.E.L.D.! Sebagai bukti sah janji kompensasi, simpan <strong>Golden VIP Pass</strong> di bawah ini:
+            </p>
+
+            <!-- Golden VIP Pass -->
+            <div class="vip-ticket">
+                <div class="vip-ticket-header">
+                    <div>
+                        <div style="font-family: 'Orbitron', sans-serif; font-size: 10px; color: var(--iron-gold); letter-spacing: 0.1em;">STARK CINEMA VIP</div>
+                        <div class="title-orbitron" style="font-size: 15px; color: #fff;">AVENGERS: DOOMSDAY</div>
+                    </div>
+                    <span class="vip-tag">ROUND 2 PASS</span>
+                </div>
+
+                <div class="vip-grid">
+                    <div>
+                        <span>PEMEGANG VOUCHER</span>
+                        <strong>Komandan Tersayang ❤️</strong>
+                    </div>
+                    <div>
+                        <span>SEMUA PERIZINAN</span>
+                        <strong>100% Ditanggung Aku</strong>
+                    </div>
+                    <div>
+                        <span>BENEFIT UTAMA</span>
+                        <strong>Nonton Berdua + Jajan</strong>
+                    </div>
+                    <div>
+                        <span>MASA BERLAKU</span>
+                        <strong>Kapanpun Kamu Mau!</strong>
+                    </div>
+                </div>
+
+                <div class="barcode" aria-hidden="true"></div>
+                <div style="display: flex; justify-content: space-between; font-family: 'Orbitron', sans-serif; font-size: 9px; color: #D4AF37; margin-top: 6px;">
+                    <span>CODE: LOVE-YOU-3000</span>
+                    <span>NO SPOILER GUARANTEED</span>
+                </div>
+            </div>
+
+            <div class="action-stack">
+                <a href="#" id="btn-wa-share" target="_blank" rel="noopener noreferrer" class="btn-wa">
+                    <span>💬 KIRIM BUKTI IZIN KE WHATSAPP</span>
+                </a>
+                <button type="button" class="btn-copy" id="btn-copy-msg">
+                    📋 Salin Teks Jawaban & Klaim Voucher
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Notifikasi -->
+    <div class="toast" id="toast">Pesan tersalin!</div>
+
+    <script>
+        (function () {
+            // ==========================================
+            // 1. STATE & DATA PESAN
+            // ==========================================
+            const state = {
+                dodgeCount: 0,
+                approveScale: 1
+            };
+
+            const excuses = [
+                "Eits, tombol error kena sihir Doctor Doom! 🧙‍♂️",
+                "Doctor Strange udah cek 14.000.605 masa depan, cuma 'IZINKAN' yang menang! ✨",
+                "Thanos aja nggak sekejam ini nolak tiket gratis temen... 🥺",
+                "Sistem JARVIS otomatis memblokir mode ngambek! 🤖",
+                "Shield Captain America memantulkan klik penolakan ini! 🛡️",
+                "Tombol merahnya lagi kena Thanos Snap, sisa tombol hijau aja! 🫰",
+                "Udah nyerah deh, pencet tombol hijau yang gede aja ya sayang ❤️"
+            ];
+
+            // ==========================================
+            // 2. TOAST NOTIFICATION HELPER
+            // ==========================================
+            let toastTimer = null;
+            function showToast(message) {
+                const toastEl = document.getElementById('toast');
+                toastEl.textContent = message;
+                toastEl.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastEl.classList.remove('show');
+                }, 2600);
+            }
+
+            // ==========================================
+            // 3. SCREEN 1: BIOMETRIC SCANNER (TAP OR HOLD)
+            // ==========================================
+            const biometricBtn = document.getElementById('biometric-btn');
+            const scanBar = document.getElementById('scan-bar');
+            const scanStatusText = document.getElementById('scan-status-text');
+            let scanInterval = null;
+            let scanProgress = 0;
+            let unlocked = false;
+
+            function startScan() {
+                if (unlocked || scanInterval) return;
+                biometricBtn.classList.add('scanning');
+                scanStatusText.textContent = 'MEMVERIFIKASI DNA PACAR TERBAIK...';
+                scanStatusText.style.color = '#FFD700';
+
+                scanInterval = setInterval(() => {
+                    scanProgress += 8;
+                    if (scanProgress >= 100) {
+                        scanProgress = 100;
+                        scanBar.style.width = '100%';
+                        clearInterval(scanInterval);
+                        scanInterval = null;
+                        unlocked = true;
+                        scanStatusText.textContent = 'AKSES DITERIMA! MEMBUKA BERKAS...';
+                        scanStatusText.style.color = '#10B981';
+                        setTimeout(() => {
+                            switchScreen('screen-2');
+                        }, 380);
+                    } else {
+                        scanBar.style.width = scanProgress + '%';
+                    }
+                }, 35);
+            }
+
+            biometricBtn.addEventListener('click', startScan);
+            biometricBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                startScan();
+            }, { passive: false });
+            biometricBtn.addEventListener('mousedown', startScan);
+            biometricBtn.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    startScan();
+                }
+            });
+            biometricBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+            function switchScreen(screenId) {
+                document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+                const target = document.getElementById(screenId);
+                if (target) target.classList.add('active');
+            }
+
+            // ==========================================
+            // 4. LOGIKA TOMBOL "TOLAK" ANTI-ERROR & SAFE-BOUNDS
+            // ==========================================
+            const btnDeny = document.getElementById('btn-deny');
+            const btnApprove = document.getElementById('btn-approve');
+            const excuseText = document.getElementById('excuse-text');
+
+            function dodgeDenyButton(e) {
+                if (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+
+                // Tampilkan alasan lucu
+                const msg = excuses[state.dodgeCount % excuses.length];
+                excuseText.textContent = msg;
+                state.dodgeCount++;
+
+                // Perbesar tombol IZINKAN secara bertahap (maksimal 1.24x agar tetap muat rapi di layar)
+                state.approveScale = Math.min(1.24, 1 + state.dodgeCount * 0.04);
+                btnApprove.style.transform = `scale(${state.approveScale})`;
+
+                // Ubah teks tombol tolak
+                const shortLabels = [
+                    "❌ Eits, Gagal!",
+                    "❌ Diblokir JARVIS!",
+                    "❌ Error 404!",
+                    "❌ Kena Thanos Snap!",
+                    "❌ Nggak Bisa Diklik!"
+                ];
+                btnDeny.textContent = shortLabels[state.dodgeCount % shortLabels.length];
+
+                // Aktifkan mode fixed dengan koordinat dijamin 100% di dalam viewport
+                btnDeny.classList.add('dodging');
+
+                const rect = btnDeny.getBoundingClientRect();
+                const btnW = rect.width || 160;
+                const btnH = rect.height || 42;
+                const margin = 16;
+
+                const maxX = Math.max(margin, window.innerWidth - btnW - margin);
+                const maxY = Math.max(margin, window.innerHeight - btnH - margin);
+
+                const approveRect = btnApprove.getBoundingClientRect();
+                let randomX = margin;
+                let randomY = margin;
+
+                // Cari posisi acak yang tidak menabrak tombol IZINKAN
+                for (let attempt = 0; attempt < 12; attempt++) {
+                    randomX = Math.floor(margin + Math.random() * (maxX - margin));
+                    randomY = Math.floor(margin + Math.random() * (maxY - margin));
+
+                    const overlapsApprove = !(
+                        randomX + btnW < approveRect.left - 10 ||
+                        randomX > approveRect.right + 10 ||
+                        randomY + btnH < approveRect.top - 10 ||
+                        randomY > approveRect.bottom + 10
+                    );
+
+                    if (!overlapsApprove) break;
+                }
+
+                btnDeny.style.left = randomX + 'px';
+                btnDeny.style.top = randomY + 'px';
+            }
+
+            // Desktop hover & klik
+            btnDeny.addEventListener('mouseenter', dodgeDenyButton);
+            btnDeny.addEventListener('click', dodgeDenyButton);
+            // Mobile sentuhan langsung
+            btnDeny.addEventListener('touchstart', dodgeDenyButton, { passive: false });
+
+            // Pastikan tombol tolak tetap dalam batas layar jika layar di-resize / rotate
+            window.addEventListener('resize', () => {
+                if (!btnDeny.classList.contains('dodging')) return;
+                const rect = btnDeny.getBoundingClientRect();
+                const maxX = Math.max(16, window.innerWidth - rect.width - 16);
+                const maxY = Math.max(16, window.innerHeight - rect.height - 16);
+                const currentLeft = parseFloat(btnDeny.style.left) || 16;
+                const currentTop = parseFloat(btnDeny.style.top) || 16;
+                btnDeny.style.left = Math.min(Math.max(16, currentLeft), maxX) + 'px';
+                btnDeny.style.top = Math.min(Math.max(16, currentTop), maxY) + 'px';
+            });
+
+            // ==========================================
+            // 5. KEPUTUSAN DISETUJUI & ENGINE CONFETTI MANDIRI
+            // ==========================================
+            btnApprove.addEventListener('click', () => {
+                btnDeny.style.display = 'none';
+                switchScreen('screen-3');
+                launchConfetti();
+            });
+
+            function buildReplyMessage() {
+                return (
+                    `✅ *MISSION AUTHORIZED: OPERATION DOOMSDAY*\n\n` +
+                    `Halo Sayang! Aku resmi *MENGIZINKAN* kamu nonton Avengers: Doomsday tanggal 16 Desember bareng temenmu! 🛡️🎬\n\n` +
+                    `Dengan syarat wajib:\n` +
+                    `1. Dilarang spoiler 1 detik pun! 🤐\n` +
+                    `2. Tetap kabarin & hati-hati di jalan 📱\n` +
+                    `3. Klaim *GOLDEN VIP PASS*: Round 2 nonton berdua + full traktiran popcorn & makan ditanggung kamu 100%! 🍿❤️`
+                );
+            }
+
+            function initShareLinks() {
+                const text = buildReplyMessage();
+                const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+                document.getElementById('btn-wa-share').href = waUrl;
+            }
+
+            document.getElementById('btn-copy-msg').addEventListener('click', () => {
+                const text = buildReplyMessage();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text)
+                        .then(() => showToast('✅ Teks izin & voucher berhasil disalin!'))
+                        .catch(() => fallbackCopy(text));
+                } else {
+                    fallbackCopy(text);
+                }
+            });
+
+            function fallbackCopy(text) {
+                const temp = document.createElement('textarea');
+                temp.value = text;
+                temp.style.position = 'fixed';
+                temp.style.opacity = '0';
+                document.body.appendChild(temp);
+                temp.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('✅ Teks izin & voucher berhasil disalin!');
+                } catch (err) {
+                    showToast('⚠️ Gagal menyalin otomatis, silakan screenshot VIP Pass!');
+                }
+                document.body.removeChild(temp);
+            }
+
+            // ==========================================
+            // 6. VANILLA CANVAS CONFETTI (ZERO EXTERNAL LIBS)
+            // ==========================================
+            function launchConfetti() {
+                const canvas = document.getElementById('fx-canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+
+                const colors = ['#00F0FF', '#FFD700', '#10B981', '#E62429', '#FFFFFF'];
+                const particles = [];
+
+                for (let i = 0; i < 120; i++) {
+                    particles.push({
+                        x: canvas.width / 2 + (Math.random() - 0.5) * 160,
+                        y: canvas.height * 0.55,
+                        vx: (Math.random() - 0.5) * 14,
+                        vy: -Math.random() * 14 - 4,
+                        size: Math.random() * 7 + 4,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        rotation: Math.random() * 360,
+                        vRot: (Math.random() - 0.5) * 12,
+                        gravity: 0.35
+                    });
+                }
+
+                let frame = 0;
+                function animate() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    let activeCount = 0;
+
+                    particles.forEach(p => {
+                        p.vy += p.gravity;
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.rotation += p.vRot;
+
+                        if (p.y < canvas.height + 30) {
+                            activeCount++;
+                            ctx.save();
+                            ctx.translate(p.x, p.y);
+                            ctx.rotate((p.rotation * Math.PI) / 180);
+                            ctx.fillStyle = p.color;
+                            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                            ctx.restore();
+                        }
+                    });
+
+                    frame++;
+                    if (activeCount > 0 && frame < 220) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    }
+                }
+
+                animate();
+            }
+
+            // Inisialisasi tautan WhatsApp
+            initShareLinks();
+        })();
+    </script>
+</body>
+</html>
